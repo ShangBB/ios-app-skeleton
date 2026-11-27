@@ -1,0 +1,60 @@
+---
+description: {{APP_NAME}} 编码风格、日志出口、设计令牌、文案、错误降级与反 AI 痕迹清单
+alwaysApply: true
+enabled: true
+---
+
+# 代码风格规范
+
+详版真源是 `Docs/Architecture.md` §5；本文件是执行时必须遵守的清单。
+
+## 日志
+
+- 唯一出口：`Log.debug(_:channel:file:line:)`。业务代码禁止 `print`、`os_log`、`NSLog`、`dump`。
+- 日志文案用**简体中文**（面向开发者调试）；UI 文案用**英文**。
+- 按域选 `Log.Channel`；新域在 `Log.Channel` 加 case，不硬塞到不相关的域。
+- 调用点不要再包 `#if DEBUG`，实现里已经保证仅 DEBUG 打印。
+
+## 文案与本地化
+
+- UI 文案禁止裸字符串：`Text("home.title")`，String Catalog 是唯一真源。
+- 新增 UI 文案必须同时补 `Localizable.xcstrings` 的 `en` 条目；键先存在，翻译可后补。
+- 日期、数字、距离等格式化必须 Locale 感知，语言由 `container.language.locale` 决定。
+- 语言自身的名字放 `AppLanguage.nativeName`，不进 catalog。
+
+## 设计令牌
+
+- 颜色只写 `AppColor.*`；原始色值只允许在 `AppColor` / `Palette` 里。
+- 字号只写 `AppFont.*`（TextStyle 档位），间距只写 `AppSpacing.s1…s8`，圆角只写 `AppRadius.*`。
+- 视图里禁止出现 RGB/hex、`.font(.system(size: 17))`、魔法间距常量。
+- 新组件必须同时支持 Dark Mode 与 Dynamic Type；图标优先 SF Symbols。
+- 新令牌/组件落地后登记到 `Docs/Architecture.md` §7。
+
+## 资源
+
+- 放 `{{APP_NAME}}/Resources/Assets.xcassets/`，一资源一目录且带 `Contents.json`。
+- 引用走资源符号 `Image(.launchBackground)`，禁止 `Image("LaunchBackground")`。
+- 照片/全屏背景 JPEG，透明或锐边 PNG，App 图标 1024×1024 无 alpha。
+
+## 错误处理
+
+- 基础设施失败降级 + 一行日志，不把错误抛给视图：缓存坏了用打包数据，容器打不开退内存，网络失败保留上一份。
+- 只有用户主动触发且必须知道结果的操作，才展示错误状态。
+- 禁止空 `catch {}`、禁止 `try?` 吞掉后不记日志。
+
+## 风格
+
+- SwiftFormat + SwiftLint 按仓库根配置执行；行长 ≤ 120，4 空格缩进，`guard` 早返回。
+- 注释只写"为什么"和取舍，不复述代码，不套文件头模板，不留空 `// MARK: - Lifecycle`。
+- 不留 `TODO` / `FIXME` / 预留空方法；旧实现直接删除，不注释保留。
+- 单实现不抽协议；不造 `DataManager` / `BaseViewModel` / `CommonHelper`；允许少量合理重复。
+- 每次改动必须可编译、可运行；包内测试保持通过。
+
+## 提交前自检
+
+```sh
+xcodebuild -project {{APP_NAME}}.xcodeproj -scheme {{APP_NAME}} -destination 'generic/platform=iOS Simulator' build
+cd Packages/{{KIT_NAME}} && xcodebuild test -scheme {{KIT_NAME}} -destination 'platform=iOS Simulator,name=<installed iPhone>'
+swiftlint --strict
+swiftformat --lint .
+```

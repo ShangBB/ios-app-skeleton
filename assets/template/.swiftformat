@@ -1,0 +1,9 @@
+--swiftversion 6.0
+--indent 4
+--maxwidth 120
+--commas inline
+--trimwhitespace always
+--importgrouping testable-bottom
+--wraparguments before-first
+--wrappedfunctiontype before-first
+--exclude Packages/{{KIT_NAME}}/.build,Pods,DerivedData

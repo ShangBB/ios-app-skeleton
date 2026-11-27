@@ -1,0 +1,13 @@
+---
+description: Git 提交规范：手动提交时一次性提交当前所有更改
+alwaysApply: true
+enabled: true
+---
+
+# Git 提交规范
+
+- **手动提交时，把当前所有更改放进同一个提交**——不按功能、类型或模块拆成多个提交。
+- 提交信息沿用 Conventional Commits：英文、祈使句、首字母小写，subject ≤ 72 字符；`type` 取 `feat|fix|refactor|perf|test|docs|chore|build|ci` 中最贴切的一个。
+- 改动较多、subject 说不清时，用正文（body）分条列出，**仍然只提交一次**。
+- 分支：`feature/xxx`、`fix/xxx`；合入前 rebase 到最新主干；不直推 `main`。
+- `scope` 用模块名：`capture`、`library`、`design-system`、`core`、`services`、`app`。

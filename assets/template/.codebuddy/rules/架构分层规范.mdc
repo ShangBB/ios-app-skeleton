@@ -1,0 +1,48 @@
+---
+description: {{APP_NAME}} 分层、依赖方向、目录归属、新增功能切片的执行清单
+alwaysApply: true
+enabled: true
+---
+
+# 架构分层规范
+
+详版真源是 `Docs/Architecture.md`；本文件是执行时必须遵守的清单。
+
+## 依赖方向
+
+- 只允许 `App → Features → Services → Core → Models`。反向依赖一律不允许，也不要靠"先引用再重构"。
+- `Features/*` 之间禁止互相 `import`。跨切片只经 `AppRouter`（导航）与 `AppContainer`（服务/全局状态）。
+- `AppContainer` 是唯一构造具体 Service 的地方；视图不 `init` 服务。
+- App 侧只 `import {{KIT_NAME}}`。若发现需要单独 import `Core` / `Models` / `Services`，说明放置位置错了。
+
+## 东西放哪里
+
+| 要写的东西 | 位置 |
+|---|---|
+| 页面、页面私有子视图 | `{{APP_NAME}}/Features/<Slice>/`、`Views/` |
+| 未实现路由的落点 | `{{APP_NAME}}/App/PlaceholderScreen.swift` |
+| 纯数据、`Sendable` 值类型 | `Packages/{{KIT_NAME}}/Sources/Models/` |
+| 颜色/字号/间距/圆角/跨切片组件 | `Core/DesignSystem/` |
+| 日志、本地化、导航、网络 | `Core/` 对应子目录 |
+| 相机、定位、相册、通知、地图、流媒体封装 | `Services/` 对应子目录 |
+| 三方 SDK 包装 | 与 `Services` 平级的新 target，只有它 import SDK |
+| 批量资源/数据脚本 | `Scripts/*.swift` |
+
+禁止：`Utils/`、`Helper/`、`Common/`、`Base*` 目录或基类；禁止把业务模型塞进 `Core`；禁止 Feature 里直接 `URLSession` / `AVCaptureSession` / `CLLocationManager` / `UNUserNotificationCenter` / SwiftData 容器。
+
+## 新增功能切片
+
+1. `Features/<Slice>/<Slice>Screen.swift` + 需要时 `<Slice>ViewModel.swift`（`@MainActor @Observable`）+ `Views/`。
+2. 需要新页面就加 `Route` case，并在 `Route.screen`、`RootView.destination` 两处穷举补上（无 `default`）。
+3. 需要跨切片状态或新服务，加到 `AppContainer` 并在 `init` 里装配。
+4. 需要新系统能力，先在 `Services` 封装 `async` 接口，再让 ViewModel 使用。
+5. 需要新文案，同步补 `Resources/Localizable.xcstrings` 的 `en` 条目。
+6. 需要新颜色/间距/组件，先加令牌或组件，再登记到 `Docs/Architecture.md` §7。
+
+## 并发
+
+- 新增类型默认考虑 `Sendable`；UI 状态类型标 `@MainActor`。
+- `Task` 内引用 `self` 明确 `[weak self]`，除非任务与对象同生命周期。
+- 同一刷新只允许有一个 in-flight `Task`，后来的调用 join 已有任务。
+
+（日志、文案、令牌、资源、错误降级、代码风格的细则见 `代码风格规范.mdc`。）

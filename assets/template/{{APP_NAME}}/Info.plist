@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	  Keys that only a third-party SDK understands go here (ad network identifiers, SKAdNetwork
+	  items, Facebook/URL-scheme wiring). Permission usage strings and everything Xcode can express
+	  as a build setting live in project.pbxproj under INFOPLIST_KEY_*, not in this file.
+	-->
+</dict>
+</plist>

@@ -1,0 +1,48 @@
+---
+description: Figma 设计稿接入：取值方式、令牌与组件映射、图片资源的导出与落位
+alwaysApply: true
+enabled: true
+---
+
+# Figma 接入规范
+
+`Docs/Architecture.md` §8 是详版真源；本文件是执行时必须遵守的清单。
+
+## 取值
+
+- 一律经 **figma-bridge MCP** 直连 Figma 文件，不用 Dev Mode / REST 导出。
+- 流程：`list_files` 取 fileKey → `get_selection` / `get_design_context` 看清节点与层级 → `save_screenshots` 按节点导出（`scale` / `format` / `clip`）。
+- 校验实现用 `get_screenshot` 对照设计稿；令牌走 `get_variable_defs` / `get_styles`，**文件里没有变量或样式时不要臆造令牌**。
+- 临时目录 `.figma-tmp/` 用完即删，不进仓库。
+
+## 令牌与组件映射
+
+- 变量路径 → Swift 语义名：`color/surface/primary` → `AppColor.surface`；间距走 8pt 网格 `AppSpacing.s2/.s4/.s8`；圆角 `AppRadius.card/.sheet`。
+- 字号映射到 `AppFont` 的 TextStyle 档位，不按设计稿写死 pt。
+- Variant → Swift 枚举参数，不做多类型：`PrimaryButton(size: .large)`。
+- 组件 props 用 Swift 命名（`icon`、`title`），不用 Figma 原始属性名（`Icon-Left`）。
+- 组件必须同时支持 Dark Mode 与 Dynamic Type；图标优先 SF Symbols。
+- 新增组件或令牌，必须同步登记到 `Docs/Architecture.md` §7 的登记表。
+
+## 导出（3x 为主）
+
+- 一律按 **@3x** 导出：像素 = 设计稿 pt × 3。`Contents.json` 只填 3x，1x/2x 留空交给系统降采样。
+- **固定文案优先合并切图**：字标、标题等固定文案，或用到 iOS 没有的字体时，直接导出图片，不靠字体还原。
+- **同一张美术只导一次**：跨页面复用同一份切图；外形差异（圆形裁切等）在代码里做。
+- 格式：照片、全屏背景用 **JPEG**；透明或锐边用 **PNG**。
+- **App 图标**：1024×1024、去掉 alpha，写入 `AppIcon.appiconset/Contents.json`。
+
+## 落位
+
+- 落在 `{{APP_NAME}}/Resources/Assets.xcassets/`，一资源一 `imageset` / `appiconset` / `colorset`，目录内必须有 `Contents.json`。
+- 代码引用走生成的资源符号：`Image(.launchBackground)`，不写裸字符串。
+- 颜色一律走 `AppColor` 语义令牌，视图内禁止硬编码 RGB。
+
+## 启动页
+
+设计稿里的"启动页"落到两处，且复用同一张背景图：
+
+1. 原生冷启动第一帧：`{{APP_NAME}}/Resources/LaunchScreen.storyboard`，配 `INFOPLIST_KEY_UILaunchStoryboardName`；
+2. App 内启动页：承载 Logo / 字标 / 进度动画。
+
+不要指望 App 内启动页去遮冷启动那一帧。
